@@ -1,0 +1,125 @@
+import pygame
+import random
+import sys
+
+# Initialize pygame
+pygame.init()
+
+# Colors
+BLUE = (0, 0, 255)
+LIGHT_YELLOW = (255, 255, 200)
+LIGHT_PINK = (255, 200, 220)
+LIGHT_BLUE = (200, 220, 255)
+GREEN = (0, 255, 0)
+RED = (255, 0, 0)
+BLACK = (0, 0, 0)
+
+# Screen settings
+WIDTH, HEIGHT = 600, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Advanced Snake Game with Levels")
+clock = pygame.time.Clock()
+
+# Snake settings
+snake_size = 20
+snake_speed = 10
+
+# Directions including diagonal
+DIRECTIONS = {
+    pygame.K_UP: (0, -snake_size),
+    pygame.K_DOWN: (0, snake_size),
+    pygame.K_LEFT: (-snake_size, 0),
+    pygame.K_RIGHT: (snake_size, 0),
+    pygame.K_w: (0, -snake_size),
+    pygame.K_s: (0, snake_size),
+    pygame.K_a: (-snake_size, 0),
+    pygame.K_d: (snake_size, 0),
+    pygame.K_e: (snake_size, -snake_size),
+    pygame.K_q: (-snake_size, -snake_size),
+    pygame.K_z: (-snake_size, snake_size),
+    pygame.K_c: (snake_size, snake_size)
+}
+
+# Function to generate random position
+def random_pos():
+    return [random.randrange(0, WIDTH, snake_size), random.randrange(0, HEIGHT, snake_size)]
+
+# Game loop function
+def game_loop():
+    level = 1
+    bg_colors = [LIGHT_YELLOW, LIGHT_PINK, LIGHT_BLUE]
+
+    while True:
+        background = bg_colors[(level - 1) % len(bg_colors)]
+
+        snake_pos = [WIDTH // 2, HEIGHT // 2]
+        snake_body = [list(snake_pos)]
+        direction = (snake_size, 0)
+
+        food_pos = random_pos()
+        poison_pos = random_pos() if random.random() < 0.2 else None
+        gate_pos = None
+        food_count = 0
+
+        running = True
+        while running:
+            screen.fill(background)
+
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    sys.exit()
+                if event.type == pygame.KEYDOWN:
+                    if event.key in DIRECTIONS:
+                        direction = DIRECTIONS[event.key]
+
+            # Move snake
+            snake_pos[0] += direction[0]
+            snake_pos[1] += direction[1]
+            snake_body.insert(0, list(snake_pos))
+
+            # Check wall collision
+            if snake_pos[0] < 0 or snake_pos[0] >= WIDTH or snake_pos[1] < 0 or snake_pos[1] >= HEIGHT:
+                return
+
+            # Check food collision
+            if snake_pos == food_pos:
+                food_count += 1
+                food_pos = random_pos()
+                poison_pos = random_pos() if random.random() < 0.2 else None
+            else:
+                snake_body.pop()
+
+            # Check poison
+            if poison_pos and snake_pos == poison_pos:
+                return
+
+            # After 10 foods, spawn gate
+            if food_count >= 10 and gate_pos is None:
+                gate_pos = random_pos()
+
+            # Check gate
+            if gate_pos and snake_pos == gate_pos:
+                level += 1
+                running = False
+
+            # Draw snake
+            for block in snake_body:
+                pygame.draw.rect(screen, BLUE, pygame.Rect(block[0], block[1], snake_size, snake_size))
+
+            # Draw food
+            pygame.draw.rect(screen, GREEN, pygame.Rect(food_pos[0], food_pos[1], snake_size, snake_size))
+
+            # Draw poison
+            if poison_pos:
+                pygame.draw.rect(screen, RED, pygame.Rect(poison_pos[0], poison_pos[1], snake_size, snake_size))
+
+            # Draw gate
+            if gate_pos:
+                pygame.draw.rect(screen, BLACK, pygame.Rect(gate_pos[0], gate_pos[1], snake_size, snake_size))
+
+            pygame.display.update()
+            clock.tick(snake_speed)
+
+        # Start game
+game_loop()
